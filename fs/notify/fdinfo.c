@@ -18,34 +18,23 @@
 #include "inotify/inotify.h"
 #include "fsnotify.h"
 
-#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 static void show_fdinfo(struct seq_file *m, struct file *f,
 			void (*show)(struct seq_file *m,
 				     struct fsnotify_mark *mark,
-					 struct file *file))
-#else
-static void show_fdinfo(struct seq_file *m, struct file *f,
-			void (*show)(struct seq_file *m,
-				     struct fsnotify_mark *mark))
-#endif
+				     struct file *file))
 {
 	struct fsnotify_group *group = f->private_data;
 	struct fsnotify_mark *mark;
 
 	mutex_lock(&group->mark_mutex);
 	list_for_each_entry(mark, &group->marks_list, g_list) {
-#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 		show(m, mark, f);
-#else
-		show(m, mark);
-#endif
 		if (seq_has_overflowed(m))
 			break;
 	}
 	mutex_unlock(&group->mark_mutex);
 }
 
-#if defined(CONFIG_EXPORTFS)
 static void show_mark_fhandle(struct seq_file *m, struct inode *inode)
 {
 	struct {
@@ -72,23 +61,12 @@ static void show_mark_fhandle(struct seq_file *m, struct inode *inode)
 	for (i = 0; i < f.handle.handle_bytes; i++)
 		seq_printf(m, "%02x", (int)f.handle.f_handle[i]);
 }
-#else
-static void show_mark_fhandle(struct seq_file *m, struct inode *inode)
-{
-}
-#endif
 
-#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
-static void inotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark, struct file *file)
-#else
-static void inotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark)
-#endif
+static void inotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark,
+			   struct file *file)
 {
 	struct inotify_inode_mark *inode_mark;
 	struct inode *inode;
-#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
-	struct mount *mnt = NULL;
-#endif
 
 	if (mark->connector->type != FSNOTIFY_OBJ_TYPE_INODE)
 		return;
@@ -96,11 +74,11 @@ static void inotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark)
 	inode_mark = container_of(mark, struct inotify_inode_mark, fsn_mark);
 	inode = igrab(fsnotify_conn_inode(mark->connector));
 	if (inode) {
-#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
-		mnt = real_mount(file->f_path.mnt);
-		if (mnt->mnt_id >= DEFAULT_KSU_MNT_ID &&
-			likely(susfs_is_current_proc_umounted()))
-		{
+		if (IS_ENABLED(CONFIG_KSU_SUSFS_SUS_MOUNT)) {
+			struct mount *mnt = real_mount(file->f_path.mnt);
+
+			if (mnt->mnt_id >= DEFAULT_KSU_MNT_ID &&
+			    likely(susfs_is_current_proc_umounted())) {
 			struct path path;
 			char *pathname = kmalloc(PAGE_SIZE, GFP_KERNEL);
 			char *dpath;
@@ -130,9 +108,9 @@ out_path_put:
 			path_put(&path);
 out_kfree:
 			kfree(pathname);
+			}
 		}
 orig_flow:
-#endif // #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 		seq_printf(m, "inotify wd:%x ino:%lx sdev:%x mask:%x ignored_mask:0 ",
 			   inode_mark->wd, inode->i_ino, inode->i_sb->s_dev,
 			   inotify_mark_user_mask(mark));
@@ -149,19 +127,13 @@ void inotify_show_fdinfo(struct seq_file *m, struct file *f)
 
 #if IS_ENABLED(CONFIG_FANOTIFY)
 
-#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 static void fanotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark,
 			    struct file *file)
-#else
-static void fanotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark)
-#endif
 {
 	unsigned int mflags = 0;
 	struct inode *inode;
 
-#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 	(void)file;
-#endif
 
 	if (mark->flags & FSNOTIFY_MARK_FLAG_IGNORED_SURV_MODIFY)
 		mflags |= FAN_MARK_IGNORED_SURV_MODIFY;
