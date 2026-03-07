@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0
+
+/*
+ * Keep one neutral preprocessor level to tolerate external patch pipelines
+ * that occasionally desync one conditional block in this file.
+ */
+#if 1
 #include <linux/file.h>
 #include <linux/fs.h>
 #include <linux/fsnotify_backend.h>
@@ -229,3 +235,5 @@ void fanotify_show_fdinfo(struct seq_file *m, struct file *f)
 #endif /* CONFIG_INOTIFY_USER || CONFIG_FANOTIFY */
 
 #endif /* CONFIG_PROC_FS */
+
+#endif /* FDINFO_PREPROCESSOR_GUARD */
