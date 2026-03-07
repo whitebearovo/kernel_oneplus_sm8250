@@ -5,9 +5,7 @@
 #include "sched.h"
 #include "walt.h"
 #ifdef OPLUS_FEATURE_TASK_CPUSTATS
-#ifdef CONFIG_OPLUS_CTP
 #include <linux/task_cpustats.h>
-#endif
 #ifdef CONFIG_OPLUS_SCHED
 #include <linux/task_sched_info.h>
 #endif
