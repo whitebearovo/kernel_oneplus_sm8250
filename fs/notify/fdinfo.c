@@ -78,8 +78,6 @@ static void show_mark_fhandle(struct seq_file *m, struct inode *inode)
 }
 #endif
 
-#ifdef CONFIG_INOTIFY_USER
-
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 static void inotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark, struct file *file)
 #else
@@ -149,9 +147,7 @@ void inotify_show_fdinfo(struct seq_file *m, struct file *f)
 	show_fdinfo(m, f, inotify_fdinfo);
 }
 
-#endif /* CONFIG_INOTIFY_USER */
-
-#ifdef CONFIG_FANOTIFY
+#if IS_ENABLED(CONFIG_FANOTIFY)
 
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 static void fanotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark,
